@@ -29,6 +29,7 @@
             <Label fx:id="messageLabel" text=" " wrapText="true"/>
             <Button fx:id="saveButton" text="Simpan" maxWidth="Infinity" onAction="#handleSave"/>
             <Button text="Reset" maxWidth="Infinity" onAction="#handleReset"/>
+            <Button fx:id="deleteButton" text="Hapus" maxWidth="Infinity" onAction="#handleDelete"/>
             <Label text="Filter role:"/>
             <ComboBox fx:id="filterCombo" maxWidth="Infinity" onAction="#handleFilter"/>
         </VBox>

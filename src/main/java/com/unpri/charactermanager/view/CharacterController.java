@@ -31,6 +31,7 @@ public class CharacterController {
     @FXML private Label avgLevelLabel;                        // Mini-Challenge 2
     @FXML private Label nameCounter;
     @FXML private Button saveButton;
+    @FXML private Button deleteButton;
     @FXML private ComboBox<String> filterCombo;
 
     // Tampilan kartu untuk tiga keadaan
@@ -62,6 +63,13 @@ public class CharacterController {
             clearMessage();
         });
         saveButton.setDisable(true);                          // awalnya nama masih kosong
+
+        // Fitur sendiri: tombol Delete di keyboard menghapus kartu terpilih
+        cardsBox.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.DELETE) {
+                handleDelete();
+            }
+        });
         clearMessage();
     }
 
@@ -193,13 +201,34 @@ public class CharacterController {
             if (event.getClickCount() == 1) {                 // klik lagi = batal pilih
                 selectedName = c.getName().equals(selectedName) ? null : c.getName();
                 updateSelection();
+                cardsBox.requestFocus();                      // agar tombol Delete diterima
+            } else if (event.getClickCount() == 2) {          // klik ganda: salin nama
+                selectedName = c.getName();                   // kartu tetap terpilih
+                updateSelection();
+                nameField.setText(c.getName());
+                nameField.requestFocus();
             }
         });
         return card;
     }
 
+    /** Tombol Hapus: penghapusan dilakukan Model. */
+    @FXML
+    private void handleDelete() {
+        if (selectedName == null) {
+            return;
+        }
+        String name = selectedName;
+        if (manager.removeCharacter(name)) {
+            selectedName = null;
+            refreshList();
+            showSuccess("Dihapus: " + name);
+        }
+    }
+
     /** Mewarnai kartu sesuai pilihan dan menampilkan detailnya di bar status. */
     private void updateSelection() {
+        deleteButton.setDisable(selectedName == null);        // aktif hanya bila ada pilihan
         for (Node node : cardsBox.getChildren()) {
             node.setStyle(node.getUserData().equals(selectedName) ? CARD_SELECTED : CARD_NORMAL);
         }
