@@ -31,7 +31,7 @@ public class CharacterManagerApp extends Application {
         controller.setManager(manager);
 
         // 4. Tampilkan
-        stage.setTitle("Character Manager v0.7");
+        stage.setTitle("Character Manager v0.8");
         stage.setScene(new Scene(root));
         stage.setMinWidth(640);
         stage.setMinHeight(400);
