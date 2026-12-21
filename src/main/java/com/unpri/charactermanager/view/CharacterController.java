@@ -5,6 +5,7 @@ import com.unpri.charactermanager.model.CharacterManager;
 import com.unpri.charactermanager.model.CharacterType;
 import java.util.List;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
@@ -32,6 +33,13 @@ public class CharacterController {
     @FXML private Button saveButton;
     @FXML private ComboBox<String> filterCombo;
 
+    // Tampilan kartu untuk tiga keadaan
+    private static final String CARD_BASE = "-fx-background-radius: 6; -fx-padding: 8 12; ";
+    private static final String CARD_NORMAL = CARD_BASE + "-fx-background-color: #dfe6e9;";
+    private static final String CARD_HOVER = CARD_BASE + "-fx-background-color: #b2bec3;";
+    private static final String CARD_SELECTED = CARD_BASE + "-fx-background-color: #74b9ff;";
+
+    private String selectedName;                              // null = tidak ada kartu terpilih
     private CharacterManager manager;                         // Model, diserahkan oleh Application
 
     /** Dipanggil FXMLLoader setelah semua field @FXML terisi. */
@@ -153,7 +161,11 @@ public class CharacterController {
         }
         int total = manager.getTotalCharacters();
         countLabel.setText(shown.size() + " dari " + total + " karakter");
-        statusLabel.setText("Total: " + total + " karakter  |  Siap");
+        // pilihan dibatalkan bila kartunya tersembunyi oleh filter
+        if (cardsBox.getChildren().stream().noneMatch(n -> n.getUserData().equals(selectedName))) {
+            selectedName = null;
+        }
+        updateSelection();
         avgLevelLabel.setText(String.format("Rata-rata level: %.1f", manager.getAverageLevel()));
     }
 
@@ -164,8 +176,40 @@ public class CharacterController {
                     + " | ATK:" + c.getAttackPower();
         Label card = new Label(info);
         card.setMaxWidth(Double.MAX_VALUE);                   // kartu selebar daftar
-        card.setStyle("-fx-background-color: #dfe6e9; -fx-background-radius: 6; -fx-padding: 8 12;");
+        card.setUserData(c.getName());                        // penanda kartu milik siapa
+        card.setStyle(CARD_NORMAL);
+
+        card.setOnMouseEntered(event -> {
+            if (!c.getName().equals(selectedName)) {          // jangan timpa warna terpilih
+                card.setStyle(CARD_HOVER);
+            }
+        });
+        card.setOnMouseExited(event -> {
+            if (!c.getName().equals(selectedName)) {
+                card.setStyle(CARD_NORMAL);
+            }
+        });
+        card.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 1) {                 // klik lagi = batal pilih
+                selectedName = c.getName().equals(selectedName) ? null : c.getName();
+                updateSelection();
+            }
+        });
         return card;
+    }
+
+    /** Mewarnai kartu sesuai pilihan dan menampilkan detailnya di bar status. */
+    private void updateSelection() {
+        for (Node node : cardsBox.getChildren()) {
+            node.setStyle(node.getUserData().equals(selectedName) ? CARD_SELECTED : CARD_NORMAL);
+        }
+        if (selectedName == null) {
+            statusLabel.setText("Total: " + manager.getTotalCharacters() + " karakter  |  Siap");
+        } else {
+            Character c = manager.findByName(selectedName);
+            statusLabel.setText("Dipilih: " + c.getName() + " | " + c.getType() + " | Lv." + c.getLevel()
+                    + " | HP:" + c.getHitPoints() + " | ATK:" + c.getAttackPower());
+        }
     }
 
     private void showError(String text, Control source) {
