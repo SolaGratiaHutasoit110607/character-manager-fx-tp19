@@ -3,14 +3,17 @@ package com.unpri.charactermanager.view;
 import com.unpri.charactermanager.model.Character;
 import com.unpri.charactermanager.model.CharacterManager;
 import com.unpri.charactermanager.model.CharacterType;
+import java.util.List;
 import javafx.fxml.FXML;
-import javafx.scene.control.CheckBox;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 
 /** Controller untuk CharacterView.fxml: mengatur alur View dan Model, tanpa aturan bisnis. */
@@ -25,7 +28,9 @@ public class CharacterController {
     @FXML private VBox cardsBox;
     @FXML private Label statusLabel;
     @FXML private Label avgLevelLabel;                        // Mini-Challenge 2
-    @FXML private CheckBox mageOnlyCheck;                     // Mini-Challenge 3
+    @FXML private Label nameCounter;
+    @FXML private Button saveButton;
+    @FXML private ComboBox<String> filterCombo;
 
     private CharacterManager manager;                         // Model, diserahkan oleh Application
 
@@ -36,6 +41,19 @@ public class CharacterController {
         typeCombo.getSelectionModel().selectFirst();          // pilihan awal = role pertama
         levelSpinner.setValueFactory(
                 new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100, 1)); // 0-100 agar nilai salah ditolak Model
+        filterCombo.getItems().add("Semua");
+        for (CharacterType type : CharacterType.values()) {
+            filterCombo.getItems().add(type.name());
+        }
+        filterCombo.getSelectionModel().selectFirst();
+
+        // ChangeListener: terpanggil setiap isi kolom nama berubah
+        nameField.textProperty().addListener((obs, oldText, newText) -> {
+            nameCounter.setText(newText.length() + "/20");
+            saveButton.setDisable(newText.trim().isEmpty());
+            clearMessage();
+        });
+        saveButton.setDisable(true);                          // awalnya nama masih kosong
         clearMessage();
     }
 
@@ -75,27 +93,36 @@ public class CharacterController {
             return;
         }
 
-        nameField.clear();                                    // sukses: kosongkan form
-        typeCombo.getSelectionModel().selectFirst();
-        levelSpinner.getValueFactory().setValue(1);
-        levelSpinner.getEditor().setText("1");
+        resetForm();                                          // sukses: kosongkan form
         showSuccess("Tersimpan: " + name);
-        nameField.requestFocus();
         refreshList();                                        // gambar ulang daftar dari Model
     }
 
-    /** Mini-Challenge 1: kosongkan input dan pesan tanpa menyimpan. */
+    /** Tombol Reset. */
     @FXML
     private void handleReset() {
-        clearMessage();
+        resetForm();
+    }
+
+    /** Mengosongkan form dan pesan. */
+    private void resetForm() {
         nameField.clear();
         typeCombo.getSelectionModel().selectFirst();
         levelSpinner.getValueFactory().setValue(1);
         levelSpinner.getEditor().setText("1");
+        clearMessage();
         nameField.requestFocus();
     }
 
-    /** Mini-Challenge 3: CheckBox "Tampilkan hanya MAGE". */
+    /** Dari onKeyPressed pada kolom nama: Esc mengosongkan form. */
+    @FXML
+    private void handleNameKey(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE) {
+            resetForm();
+        }
+    }
+
+    /** Dari onAction pada filterCombo. */
     @FXML
     private void handleFilter() {
         refreshList();
@@ -113,14 +140,19 @@ public class CharacterController {
 
     /** Membangun ulang kartu dari data Model dan memperbarui penghitung. */
     private void refreshList() {
+        if (manager == null) {                                // Model belum diserahkan
+            return;
+        }
+        String filter = filterCombo.getValue();
+        List<Character> shown = (filter == null || filter.equals("Semua"))
+                ? manager.getAllCharacters()
+                : manager.findByType(CharacterType.valueOf(filter)); // penyaringan oleh Model
         cardsBox.getChildren().clear();                       // buang kartu lama
-        for (Character c : mageOnlyCheck.isSelected()
-                ? manager.findByType(CharacterType.MAGE)      // penyaringan dilakukan Model
-                : manager.getAllCharacters()) {
-            cardsBox.getChildren().add(createCard(c));        // kartu dari data terbaru
+        for (Character c : shown) {
+            cardsBox.getChildren().add(createCard(c));
         }
         int total = manager.getTotalCharacters();
-        countLabel.setText(total + " karakter");
+        countLabel.setText(shown.size() + " dari " + total + " karakter");
         statusLabel.setText("Total: " + total + " karakter  |  Siap");
         avgLevelLabel.setText(String.format("Rata-rata level: %.1f", manager.getAverageLevel()));
     }
